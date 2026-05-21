@@ -1,0 +1,68 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.eggs/
+*.egg
+venv/
+env/
+.venv/
+*.pyc
+
+# Jupyter Notebooks
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# Data (large files — GitHub 100MB limit)
+# Raw datasets (too large for GitHub — use Google Drive / Kaggle links)
+datasets/chicago_crime.csv
+datasets/1_chicago_standardized.csv
+datasets/la_crime.csv
+datasets/1_la_standardized.csv
+datasets/2_chicago_ml_ready.csv
+datasets/master_crime_dataset_2020_2024.csv
+datasets/1_india_standardized.csv
+# NCRB PDFs (large reports — available at ncrb.gov.in)
+ncrb_reports/*.pdf
+# ML model files
+*.pkl
+*.joblib
+*.h5
+*.model
+
+# Node / React
+backend/crime-dashboard/node_modules/
+backend/crime-dashboard/build/
+backend/crime-dashboard/.env
+backend/crime-dashboard/.env.local
+backend/crime-dashboard/.env.production
+
+# Environment
+.env
+.env.*
+*.env
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE
+.vscode/
+.idea/
+*.suo
+*.user
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Vercel
+.vercel/

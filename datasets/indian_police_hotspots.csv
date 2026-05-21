@@ -1,0 +1,5 @@
+police_district,grid_lat,grid_lon,Hotspot_ID,Risk_Score,Risk_Category
+9.8 Other Kidnapping & Abducion 62 1 63 54 1 55,19.59,79.713,0,0.7394885436132127,High
+9.4 Kidnapping For Ransom 15 5 0 20,19.592,79.709,0,0.6802976159315721,High
+9.2 Kidnapping And Abduction For The Purpose Of Begging 4 8 0 12 0,19.593,79.709,0,0.5911650435972156,High
+8.7 Kidnapping And Abduction Of Women – Others 5450 8228 6 13684 0,19.595,79.712,0,0.35296780800085326,Moderate
