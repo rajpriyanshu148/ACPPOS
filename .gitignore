@@ -38,6 +38,8 @@ ncrb_reports/*.pdf
 # Node / React
 backend/crime-dashboard/node_modules/
 backend/crime-dashboard/build/
+Presentation/node_modules/
+node_modules/
 backend/crime-dashboard/.env
 backend/crime-dashboard/.env.local
 backend/crime-dashboard/.env.production

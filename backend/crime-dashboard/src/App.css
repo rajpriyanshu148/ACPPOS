@@ -1,1 +1,14 @@
 /* App-level resets – all styles live in index.css */
+
+/* ── Mobile Responsiveness ────────────────────────────────────── */
+@media (max-width: 768px) {
+  .tab-bar { display: none; }
+  .main-content { padding-bottom: 80px; }
+  .kpi-grid { grid-template-columns: repeat(2, 1fr) !important; }
+  .patrol-grid { grid-template-columns: 1fr !important; }
+  .city-selector { flex-wrap: wrap; }
+}
+
+@media (max-width: 480px) {
+  .kpi-grid { grid-template-columns: 1fr !important; }
+}

@@ -1,0 +1,56 @@
+{
+  "selected_model": "XGBoost",
+  "split": {
+    "test_size": 0.2,
+    "random_state": 42,
+    "stratified": true
+  },
+  "training_rows_before_resampling": 79999,
+  "training_rows_after_resampling": 110724,
+  "test_rows_untouched": 20000,
+  "training_class_counts_before_resampling": {
+    "0": 55362,
+    "1": 24637
+  },
+  "test_class_counts": {
+    "0": 13841,
+    "1": 6159
+  },
+  "models": {
+    "Random Forest": {
+      "accuracy": 0.66175,
+      "precision": 0.4553886925795053,
+      "recall": 0.5021919142717973,
+      "f1": 0.4776465137827195,
+      "roc_auc": 0.6727003475641097,
+      "confusion_matrix": [
+        [
+          10142,
+          3699
+        ],
+        [
+          3066,
+          3093
+        ]
+      ]
+    },
+    "XGBoost": {
+      "accuracy": 0.6732,
+      "precision": 0.4713482292141663,
+      "recall": 0.5034908264328625,
+      "f1": 0.4868896216046475,
+      "roc_auc": 0.6870293975771666,
+      "confusion_matrix": [
+        [
+          10363,
+          3478
+        ],
+        [
+          3058,
+          3101
+        ]
+      ]
+    }
+  },
+  "note": "SMOTENC was fitted only on the training split. Metrics are computed on the untouched, naturally imbalanced test split."
+}

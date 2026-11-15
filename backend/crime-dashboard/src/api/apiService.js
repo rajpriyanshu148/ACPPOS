@@ -1,5 +1,30 @@
 // API service layer for ACPPOS backend
-const BASE_URL = 'http://localhost:8000';
+const BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:8000';
+const WS_URL = process.env.REACT_APP_WS_URL || (BASE_URL.replace(/^http/, 'ws') + '/ws/crime-stream');
+
+// ── WebSocket Live Crime Stream ──────────────────────────────────────────────
+export const subscribeCrimeStream = (onMessage, onError) => {
+  try {
+    const ws = new WebSocket(WS_URL);
+    ws.onopen = () => console.log('📡 Connected to ACPPOS Live Crime Stream');
+    ws.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        if (onMessage) onMessage(data);
+      } catch (e) {
+        console.error('Error parsing stream data', e);
+      }
+    };
+    ws.onerror = (err) => {
+      console.warn('WebSocket stream error', err);
+      if (onError) onError(err);
+    };
+    return ws;
+  } catch (err) {
+    console.warn('Failed to initialize WebSocket', err);
+    return null;
+  }
+};
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 const req = async (path) => {

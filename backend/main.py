@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 import pandas as pd
@@ -7,6 +7,9 @@ import joblib
 import os
 import math
 from typing import Optional
+import asyncio
+import random
+from datetime import datetime
 
 app = FastAPI(
     title="ACPPOS Backend API",
@@ -24,6 +27,30 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# ─────────────────────────────────────────────────────────────────────────────
+# WebSocket Connection Manager
+# ─────────────────────────────────────────────────────────────────────────────
+class ConnectionManager:
+    def __init__(self):
+        self.active_connections: list[WebSocket] = []
+
+    async def connect(self, websocket: WebSocket):
+        await websocket.accept()
+        self.active_connections.append(websocket)
+
+    def disconnect(self, websocket: WebSocket):
+        self.active_connections.remove(websocket)
+
+    async def broadcast(self, message: dict):
+        import json
+        for connection in self.active_connections:
+            try:
+                await connection.send_json(message)
+            except Exception:
+                pass
+
+manager = ConnectionManager()
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Load Data at Startup
@@ -65,8 +92,55 @@ class PredictionRequest(BaseModel):
     day_of_week: int
 
 # ─────────────────────────────────────────────────────────────────────────────
+# Indian Zones & Crime Types (for real-time streaming & multi-city prediction)
+# ─────────────────────────────────────────────────────────────────────────────
+INDIAN_ZONES = [
+    {"district": "Mumbai – Dharavi",          "lat": 19.038, "lon": 72.857, "base_risk": 0.94},
+    {"district": "Delhi – Paharganj",         "lat": 28.645, "lon": 77.218, "base_risk": 0.89},
+    {"district": "Kolkata – Howrah",          "lat": 22.585, "lon": 88.314, "base_risk": 0.84},
+    {"district": "Bengaluru – Shivajinagar",  "lat": 12.983, "lon": 77.592, "base_risk": 0.79},
+    {"district": "Chennai – Kodambakkam",     "lat": 13.050, "lon": 80.228, "base_risk": 0.76},
+    {"district": "Hyderabad – Banjara Hills", "lat": 17.415, "lon": 78.449, "base_risk": 0.72},
+    {"district": "Pune – Kondhwa",            "lat": 18.461, "lon": 73.878, "base_risk": 0.63},
+    {"district": "Jaipur – Sindhi Camp",      "lat": 26.920, "lon": 75.787, "base_risk": 0.55},
+]
+
+CRIME_TYPES = ["Theft", "Assault", "Robbery", "Kidnapping", "Fraud", "Vehicle Theft", "Burglary"]
+
+async def generate_crime_events():
+    """Generates simulated real-time crime events and broadcasts to all WebSocket clients."""
+    while True:
+        await asyncio.sleep(random.uniform(4, 10))  # Event every 4-10 seconds
+        if manager.active_connections:
+            zone = random.choice(INDIAN_ZONES)
+            crime_type = random.choice(CRIME_TYPES)
+            hour = datetime.now().hour
+            hour_sin = math.sin(2 * math.pi * hour / 24)
+            risk_delta = random.uniform(-0.05, 0.12)
+            new_risk = min(1.0, max(0.1, zone["base_risk"] + risk_delta))
+
+            event = {
+                "event_type": "crime_alert",
+                "timestamp": datetime.now().isoformat(),
+                "district": zone["district"],
+                "lat": zone["lat"] + random.uniform(-0.005, 0.005),
+                "lon": zone["lon"] + random.uniform(-0.005, 0.005),
+                "crime_type": crime_type,
+                "risk_score": round(new_risk, 3),
+                "severity": "Critical" if new_risk > 0.85 else "High" if new_risk > 0.65 else "Moderate",
+                "hour": hour,
+                "patrol_recommended": new_risk > 0.75,
+            }
+            await manager.broadcast(event)
+
+# ─────────────────────────────────────────────────────────────────────────────
 # Endpoints
 # ─────────────────────────────────────────────────────────────────────────────
+
+@app.on_event("startup")
+async def startup_event():
+    asyncio.create_task(generate_crime_events())
+
 
 @app.get("/")
 async def root():
@@ -207,11 +281,50 @@ async def get_patrol_route():
     # Return mock patrol route
     return [
         {"name": "Police HQ",        "lat": 19.076, "lon": 72.877, "type": "station",  "priority": "base",     "risk": None},
-        {"name": "Zone A – Dharavi", "lat": 19.038, "lon": 72.857, "type": "hotspot",  "priority": "critical", "risk": 0.94},
-        {"name": "Zone B – Kurla",   "lat": 19.070, "lon": 72.879, "type": "hotspot",  "priority": "high",     "risk": 0.79},
-        {"name": "Zone C – Bandra",  "lat": 19.054, "lon": 72.840, "type": "hotspot",  "priority": "high",     "risk": 0.72},
-        {"name": "Zone D – Dadar",   "lat": 19.018, "lon": 72.843, "type": "hotspot",  "priority": "moderate", "risk": 0.55},
+        {"name": "Zone A - Dharavi", "lat": 19.038, "lon": 72.857, "type": "hotspot",  "priority": "critical", "risk": 0.94},
+        {"name": "Zone B - Kurla",   "lat": 19.070, "lon": 72.879, "type": "hotspot",  "priority": "high",     "risk": 0.79},
+        {"name": "Zone C - Bandra",  "lat": 19.054, "lon": 72.840, "type": "hotspot",  "priority": "high",     "risk": 0.72},
+        {"name": "Zone D - Dadar",   "lat": 19.018, "lon": 72.843, "type": "hotspot",  "priority": "moderate", "risk": 0.55},
     ]
+
+
+@app.websocket("/ws/crime-stream")
+async def crime_stream(websocket: WebSocket):
+    await manager.connect(websocket)
+    try:
+        # Send connection confirmation
+        await websocket.send_json({
+            "event_type": "connected",
+            "message": "ACPPOS Real-Time Crime Stream Active",
+            "active_clients": len(manager.active_connections),
+            "timestamp": datetime.now().isoformat()
+        })
+        # Keep connection alive, listen for client messages
+        while True:
+            data = await websocket.receive_text()
+            # Echo back any ping messages
+            if data == "ping":
+                await websocket.send_json({"event_type": "pong", "timestamp": datetime.now().isoformat()})
+    except WebSocketDisconnect:
+        manager.disconnect(websocket)
+
+
+@app.post("/predict/multi-city")
+async def predict_multi_city(request: PredictionRequest):
+    """Returns predictions for all major Indian cities at once."""
+    hour_sin = math.sin(2 * math.pi * request.hour / 24)
+    results = []
+    for zone in INDIAN_ZONES:
+        risk = round(min(1.0, zone["base_risk"] + 0.3 * abs(hour_sin) - 0.1), 3)
+        results.append({
+            "district": zone["district"],
+            "lat": zone["lat"],
+            "lon": zone["lon"],
+            "risk_score": risk,
+            "category": "Critical" if risk > 0.75 else "High" if risk > 0.5 else "Moderate",
+            "hour": request.hour,
+        })
+    return {"predictions": results, "hour": request.hour, "total_cities": len(results)}
 
 
 if __name__ == "__main__":

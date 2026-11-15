@@ -7,7 +7,7 @@ const RISK_COLORS = {
   Low: '#00ff88',
 };
 
-const NAV_ITEMS = ['Overview', 'Crime Map', 'Analytics', 'Patrol Routes', 'AI Insights', 'Model Metrics'];
+const NAV_ITEMS = ['Overview', 'Crime Map', 'Analytics', 'Patrol Routes', 'AI Insights', 'Model Metrics', '⏱ Time Predict', '🌆 Multi-City'];
 
 /* ── Flip Card Logo ─────────────────────────────────────────────────────────── */
 const FlipLogo = () => {

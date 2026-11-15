@@ -9,6 +9,9 @@ import PatrolRoutePanel from './components/PatrolRoutePanel';
 import ModelMetricsPanel from './components/ModelMetricsPanel';
 import FilterPanel from './components/FilterPanel';
 import DataQualityPanel from './components/DataQualityPanel';
+import MultiCityPanel from './components/MultiCityPanel';
+import TimePredictionPanel from './components/TimePredictionPanel';
+import MobileNav from './components/MobileNav';
 import { DistrictRiskRadialChart, ActualVsPredictedScatter } from './components/OverviewCharts';
 import { AIConfidenceChart, CrimeHeatmapChart } from './components/InsightsCharts';
 
@@ -372,6 +375,20 @@ function App() {
         return <InsightsTab insights={insights} confidenceData={confidenceData} heatmapData={heatmapData} />;
       case 'Model Metrics':
         return <MetricsTab modelMetrics={modelMetrics} />;
+      case '⏱ Time Predict':
+        return (
+          <div>
+            <SectionDivider label="Time-of-Day Crime Prediction — All India" />
+            <TimePredictionPanel />
+          </div>
+        );
+      case '🌆 Multi-City':
+        return (
+          <div>
+            <SectionDivider label="Multi-City Crime Intelligence Hub" />
+            <MultiCityPanel />
+          </div>
+        );
       default:
         return null;
     }
@@ -407,6 +424,7 @@ function App() {
             <span style={{ color: '#00d4ff' }}>Made by Priyanshu Singh &amp; Team</span> &nbsp;|&nbsp; XGBoost · DBSCAN · A* &nbsp;|&nbsp;
             <span style={{ color: '#00d4ff' }}>NCRB · LAPD · Chicago PD</span>
           </div>
+          <MobileNav activeTab={activeTab} setActiveTab={setActiveTab} />
         </div>
       </div>
     </>
