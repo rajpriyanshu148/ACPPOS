@@ -22,8 +22,8 @@ app = FastAPI(
 # ─────────────────────────────────────────────────────────────────────────────
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],       # In production, restrict to your frontend URL
-    allow_credentials=True,
+    allow_origins=["*"],
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -40,15 +40,19 @@ class ConnectionManager:
         self.active_connections.append(websocket)
 
     def disconnect(self, websocket: WebSocket):
-        self.active_connections.remove(websocket)
+        if websocket in self.active_connections:
+            self.active_connections.remove(websocket)
 
     async def broadcast(self, message: dict):
-        import json
+        disconnected = []
         for connection in self.active_connections:
             try:
                 await connection.send_json(message)
             except Exception:
-                pass
+                disconnected.append(connection)
+        for dead in disconnected:
+            if dead in self.active_connections:
+                self.active_connections.remove(dead)
 
 manager = ConnectionManager()
 
@@ -110,28 +114,31 @@ CRIME_TYPES = ["Theft", "Assault", "Robbery", "Kidnapping", "Fraud", "Vehicle Th
 async def generate_crime_events():
     """Generates simulated real-time crime events and broadcasts to all WebSocket clients."""
     while True:
-        await asyncio.sleep(random.uniform(4, 10))  # Event every 4-10 seconds
-        if manager.active_connections:
-            zone = random.choice(INDIAN_ZONES)
-            crime_type = random.choice(CRIME_TYPES)
-            hour = datetime.now().hour
-            hour_sin = math.sin(2 * math.pi * hour / 24)
-            risk_delta = random.uniform(-0.05, 0.12)
-            new_risk = min(1.0, max(0.1, zone["base_risk"] + risk_delta))
+        try:
+            await asyncio.sleep(random.uniform(4, 10))  # Event every 4-10 seconds
+            if manager.active_connections:
+                zone = random.choice(INDIAN_ZONES)
+                crime_type = random.choice(CRIME_TYPES)
+                hour = datetime.now().hour
+                hour_sin = math.sin(2 * math.pi * hour / 24)
+                risk_delta = random.uniform(-0.05, 0.12)
+                new_risk = min(1.0, max(0.1, zone["base_risk"] + risk_delta))
 
-            event = {
-                "event_type": "crime_alert",
-                "timestamp": datetime.now().isoformat(),
-                "district": zone["district"],
-                "lat": zone["lat"] + random.uniform(-0.005, 0.005),
-                "lon": zone["lon"] + random.uniform(-0.005, 0.005),
-                "crime_type": crime_type,
-                "risk_score": round(new_risk, 3),
-                "severity": "Critical" if new_risk > 0.85 else "High" if new_risk > 0.65 else "Moderate",
-                "hour": hour,
-                "patrol_recommended": new_risk > 0.75,
-            }
-            await manager.broadcast(event)
+                event = {
+                    "event_type": "crime_alert",
+                    "timestamp": datetime.now().isoformat(),
+                    "district": zone["district"],
+                    "lat": round(zone["lat"] + random.uniform(-0.005, 0.005), 4),
+                    "lon": round(zone["lon"] + random.uniform(-0.005, 0.005), 4),
+                    "crime_type": crime_type,
+                    "risk_score": round(new_risk, 3),
+                    "severity": "Critical" if new_risk > 0.85 else "High" if new_risk > 0.65 else "Moderate",
+                    "hour": hour,
+                    "patrol_recommended": new_risk > 0.75,
+                }
+                await manager.broadcast(event)
+        except Exception as e:
+            await asyncio.sleep(3)
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Endpoints
@@ -312,19 +319,20 @@ async def crime_stream(websocket: WebSocket):
 @app.post("/predict/multi-city")
 async def predict_multi_city(request: PredictionRequest):
     """Returns predictions for all major Indian cities at once."""
-    hour_sin = math.sin(2 * math.pi * request.hour / 24)
+    safe_hour = max(0, min(23, request.hour))
+    hour_sin = math.sin(2 * math.pi * safe_hour / 24)
     results = []
     for zone in INDIAN_ZONES:
-        risk = round(min(1.0, zone["base_risk"] + 0.3 * abs(hour_sin) - 0.1), 3)
+        risk = round(min(1.0, max(0.05, zone["base_risk"] + 0.3 * abs(hour_sin) - 0.1)), 3)
         results.append({
             "district": zone["district"],
             "lat": zone["lat"],
             "lon": zone["lon"],
             "risk_score": risk,
             "category": "Critical" if risk > 0.75 else "High" if risk > 0.5 else "Moderate",
-            "hour": request.hour,
+            "hour": safe_hour,
         })
-    return {"predictions": results, "hour": request.hour, "total_cities": len(results)}
+    return {"predictions": results, "hour": safe_hour, "total_cities": len(results)}
 
 
 if __name__ == "__main__":
