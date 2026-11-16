@@ -90,7 +90,11 @@ const MultiCityPanel = () => {
         {/* Map */}
         <div style={{ borderRadius: '14px', overflow: 'hidden', border: '1px solid rgba(0,212,255,0.2)' }}>
           <MapContainer key={selectedCity} center={city.center} zoom={city.zoom} zoomControl={false} style={{ width: '100%', height: '100%', background: '#020817' }}>
-            <TileLayer url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png" attribution="&copy; CARTO" maxZoom={18} />
+            <TileLayer
+              url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"
+              attribution='Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ'
+              maxZoom={16}
+            />
             {city.zones.map((z, i) => {
               const col = PRIORITY_COLOR[z.priority];
               return (
