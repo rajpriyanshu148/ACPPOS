@@ -16,9 +16,10 @@
  */
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
-  MapContainer, TileLayer, CircleMarker,
+  MapContainer, CircleMarker,
   Polyline, Tooltip, useMap,
 } from 'react-leaflet';
+import DarkMapLayers from './DarkMapLayers';
 
 // ── Pan-India Multi-City Patrol Dataset ─────────────────────────────────────────
 export const CITY_PATROL_DATA = {
@@ -229,24 +230,22 @@ const FitBoundsController = ({ route, cityCenter }) => {
 };
 
 // ── Route Map ──────────────────────────────────────────────────────────────────
-const RouteMap = ({ hqNode, route, animStep }) => {
+const RouteMap = ({ selectedCity, hqNode, route, animStep }) => {
   const visibleRoute = route.slice(0, animStep + 1);
   const polylinePoints = visibleRoute.map(p => [p.lat, p.lon]);
 
   return (
-    <div style={{ height: '100%', borderRadius: '14px', overflow: 'hidden', border: '1px solid rgba(0,212,255,0.2)' }}>
+    <div style={{ height: '100%', minHeight: '500px', borderRadius: '14px', overflow: 'hidden', border: '1px solid rgba(0,212,255,0.2)' }}>
       <MapContainer
+        key={selectedCity}
         center={[hqNode.lat, hqNode.lon]}
         zoom={12}
+        minZoom={4}
+        maxZoom={18}
         zoomControl={false}
-        style={{ width: '100%', height: '100%', background: '#020817' }}
+        style={{ width: '100%', height: '100%', minHeight: '500px', background: '#020817' }}
       >
-        {/* Esri World Dark Gray Basemap — 100% Free, NO API Key Required, Clean Dark Tactical Visuals */}
-        <TileLayer
-          url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"
-          attribution='Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ'
-          maxZoom={16}
-        />
+        <DarkMapLayers />
         <FitBoundsController route={route} cityCenter={[hqNode.lat, hqNode.lon]} />
 
         {/* Animated polyline — only up to current animStep */}
@@ -318,9 +317,21 @@ const PatrolRoutePanel = () => {
   const [running, setRunning]     = useState(false);
   const [computing, setComputing] = useState(false);
   const animRef = useRef(null);
+  const intervalRef = useRef(null);
+
+  // Clear timers on unmount
+  useEffect(() => () => {
+    clearTimeout(animRef.current);
+    clearInterval(intervalRef.current);
+  }, []);
 
   // Re-initialize when city changes
   useEffect(() => {
+    clearTimeout(animRef.current);
+    clearInterval(intervalRef.current);
+    setComputing(false);
+    setRunning(false);
+
     const defaultIds = cityZones
       .filter(z => z.priority === 'critical' || z.priority === 'high')
       .map(z => z.id);
@@ -367,11 +378,12 @@ const PatrolRoutePanel = () => {
       setRunning(true);
 
       let step = 0;
-      const interval = setInterval(() => {
+      clearInterval(intervalRef.current);
+      intervalRef.current = setInterval(() => {
         step++;
         setAnimStep(step);
         if (step >= r.length - 1) {
-          clearInterval(interval);
+          clearInterval(intervalRef.current);
           setRunning(false);
         }
       }, 700);
@@ -499,7 +511,7 @@ const PatrolRoutePanel = () => {
         </div>
 
         {/* ── Live Map ── */}
-        <RouteMap hqNode={cityHQ} route={route} animStep={animStep} />
+        <RouteMap selectedCity={selectedCity} hqNode={cityHQ} route={route} animStep={animStep} />
 
         {/* ── Stats + Route Sequence ── */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', overflowY: 'auto', maxHeight: '560px' }}>

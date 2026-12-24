@@ -172,10 +172,10 @@ const AnalyticsTab = ({ hourData, monthlyData, categoryData, dayData }) => (
   </div>
 );
 
-// Patrol Routes: Fully interactive self-contained Mumbai A* optimizer
+// Patrol Routes: Fully interactive multi-city A* optimizer
 const PatrolTab = () => (
   <div>
-    <SectionDivider label="A* Patrol Route Optimization — Mumbai" />
+    <SectionDivider label="A* Patrol Route Optimization — Multi-City India" />
     <PatrolRoutePanel />
   </div>
 );

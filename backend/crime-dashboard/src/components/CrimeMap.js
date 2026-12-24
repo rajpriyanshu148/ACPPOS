@@ -1,9 +1,10 @@
 import React, { useState, useCallback } from 'react';
 import {
-  MapContainer, TileLayer, CircleMarker, Polyline,
+  MapContainer, CircleMarker, Polyline,
   Marker, Popup, Tooltip, useMap
 } from 'react-leaflet';
 import L from 'leaflet';
+import DarkMapLayers from './DarkMapLayers';
 
 // ── Fix Leaflet default marker icon path (webpack asset path issue) ───────────
 try {
@@ -238,20 +239,18 @@ const CrimeMap = ({ hotspots = [], patrolRoute = [] }) => {
   const stationIcon = getStationIcon();
 
   return (
-    <div style={{ position: 'relative', width: '100%', height: '100%', borderRadius: '16px', overflow: 'hidden', background: '#020817', border: '1px solid rgba(0,212,255,0.2)' }}>
+    <div style={{ position: 'relative', width: '100%', height: '100%', minHeight: '420px', borderRadius: '16px', overflow: 'hidden', background: '#020817', border: '1px solid rgba(0,212,255,0.2)' }}>
       <MapErrorBoundary>
         <MapContainer
           center={DEFAULT_CENTER}
           zoom={DEFAULT_ZOOM}
+          minZoom={3}
+          maxZoom={18}
           zoomControl={false}
           attributionControl={true}
-          style={{ width: '100%', height: '100%', background: '#020817' }}
+          style={{ width: '100%', height: '100%', minHeight: '420px', background: '#020817' }}
         >
-          <TileLayer
-            url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"
-            attribution='Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ'
-            maxZoom={16}
-          />
+          <DarkMapLayers />
 
           {/* Recenter controller — lives inside map context */}
           <RecenterController trigger={recenterTrigger} />

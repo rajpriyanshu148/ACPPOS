@@ -58,7 +58,7 @@ body {
   font-family: 'Inter', sans-serif;
 }
 .leaflet-tile-pane {
-  filter: brightness(0.9) contrast(1.1);
+  filter: contrast(1.06);
 }
 .leaflet-popup-content-wrapper {
   background: rgba(6, 20, 45, 0.95) !important;

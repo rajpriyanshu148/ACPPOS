@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { MapContainer, TileLayer, CircleMarker, Tooltip } from 'react-leaflet';
+import { MapContainer, CircleMarker, Tooltip } from 'react-leaflet';
+import DarkMapLayers from './DarkMapLayers';
 
 const CITIES_DATA = {
   Mumbai:    { center: [19.076, 72.877], zoom: 12, color: '#ff3366',
@@ -86,15 +87,11 @@ const MultiCityPanel = () => {
       </div>
 
       {/* Map + Zone List */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 260px', gap: '16px', height: '480px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 260px', gap: '16px', minHeight: '480px', height: '480px' }}>
         {/* Map */}
-        <div style={{ borderRadius: '14px', overflow: 'hidden', border: '1px solid rgba(0,212,255,0.2)' }}>
-          <MapContainer key={selectedCity} center={city.center} zoom={city.zoom} zoomControl={false} style={{ width: '100%', height: '100%', background: '#020817' }}>
-            <TileLayer
-              url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"
-              attribution='Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ'
-              maxZoom={16}
-            />
+        <div style={{ borderRadius: '14px', overflow: 'hidden', border: '1px solid rgba(0,212,255,0.2)', minHeight: '460px', height: '100%' }}>
+          <MapContainer key={selectedCity} center={city.center} zoom={city.zoom} minZoom={4} maxZoom={18} zoomControl={false} style={{ width: '100%', height: '100%', minHeight: '460px', background: '#020817' }}>
+            <DarkMapLayers />
             {city.zones.map((z, i) => {
               const col = PRIORITY_COLOR[z.priority];
               return (
